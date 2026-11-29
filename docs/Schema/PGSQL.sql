@@ -147,8 +147,8 @@ CREATE TABLE access_restriction_policy (
     policy_description TEXT NOT NULL,
 
     -- Enforcement Policy (Force certain security measures)
-    enforce_totp_2fa BOOLEAN NOT NULL,   -- TODO: Yet to implement (Code part)
-    enforce_email_2fa BOOLEAN NOT NULL,  -- TODO: Yet to implement (Code part)
+    enforce_totp_2fa BOOLEAN NOT NULL,   -- TODO: After login, make sure that user sets up TOTP 2FA (and verifies it too)
+    enforce_email_2fa BOOLEAN NOT NULL,  -- TODO: After login, make sure that user sets up email 2FA (and verifies email too)
 
     -- Allow Device logins (User can login from apps - Long-lived sessions)
     allow_device_logins BOOLEAN DEFAULT TRUE NOT NULL,  -- Is device login allowed for this user
@@ -452,7 +452,46 @@ CREATE TABLE server (
     resource_tag BIGINT NOT NULL REFERENCES resource_tag(tag_id) ON DELETE CASCADE,
 
     server_name VARCHAR(255) NOT NULL,  -- Human-readable name for the server
+    server_policy_id BIGINT NOT NULL REFERENCES server_policy(policy_id) ON DELETE CASCADE,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- Commands (Command library)
+CREATE TABLE command (
+    command_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
+
+    template TEXT NOT NULL, -- Command template pattern or structure (example: "tail -f {path}", "systemctl {status|start|restart} {text}")
+    description TEXT,   -- Description of what the command does
+
+    streaming BOOLEAN DEFAULT FALSE,    -- Indicates if the command is of streaming type (like: tail -f logs)
+
+    UNIQUE (organization_id, template)
+);
+
+
+-- Policy per server
+CREATE TABLE server_policy (
+    policy_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    policy_name VARCHAR(255) NOT NULL,  -- Human-readable name for the policy
+
+    permissions JSONB,  -- TODO: Permissions associated with the policy
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- Server policy association with commands
+CREATE TABLE server_policy_command (
+    server_policy_id BIGINT NOT NULL REFERENCES server_policy(policy_id) ON DELETE CASCADE,
+    command_id BIGINT NOT NULL REFERENCES command(command_id) ON DELETE CASCADE,
+
+    need_approval BOOLEAN DEFAULT FALSE,  -- Indicates if this command requires approval under the policy
+
+    PRIMARY KEY (server_policy_id, command_id)
 );
