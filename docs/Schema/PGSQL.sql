@@ -73,7 +73,7 @@ CREATE TABLE app_user (
     -- Anti-phishing secret for the user (Sent with every e-mail) [Encrypted, Max 16 characters]
     anti_phishing_secret TEXT NOT NULL,
 
-    password_hash TEXT NOT NULL,    -- Bcrypt hash of the user's password
+    password_hash TEXT NOT NULL,    -- Argon2 hash of the user's password
     user_details JSONB NOT NULL,  -- Just for storing extra info (not indexed)
     ui_info JSONB NOT NULL,  -- e.g., theme, state, etc. (not indexed)
 
@@ -179,7 +179,7 @@ CREATE TABLE device_session (
     device_details JSONB NOT NULL,  -- Additional details about the device (e.g., OS version, app version)
 
     -- Refresh token hash for the session
-    session_token_hash TEXT NOT NULL,    -- Bcrypt hash of the session token
+    session_token_hash TEXT NOT NULL,    -- Argon2 hash of the session token
 
     -- FCM (Firebase Cloud Messaging) token for push notifications
     fcm_token TEXT,

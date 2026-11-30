@@ -20,6 +20,10 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use crate::errors::{ServiceResult, ServiceError};
 use cidr::{Ipv4Cidr, Ipv6Cidr};
 use std::net::IpAddr;
+use argon2::{
+    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
+    Argon2
+};
 
 
 
@@ -61,20 +65,28 @@ fn check_ip_allowed(client_ip: &str, ip_range: &str) -> bool {
 
 
 /// Generates a password hash from a given password string
-pub fn generate_password_hash(base64_password: &str) -> String {
-    // Decode the base64 password into raw bytes
+pub fn generate_password_hash(base64_password: &str) -> ServiceResult<String> {
     let password = decode_base64_password(base64_password);
 
-    // Generate the password hash using bcrypt
-    bcrypt::hash(password, bcrypt::DEFAULT_COST).unwrap()
+    // Argon2 with default params (Argon2id v19), generating a random salt
+    let argon2 = Argon2::default();
+
+    // TODO: Use Pepper as an additional secret to enhance password security (Store in ENV)
+
+    // Hash password to PHC string ($argon2id$v=19$...)
+    Ok(argon2.hash_password(&password)?.to_string())
 }
 
 
 /// Verifies a base64-encoded password against a given hash
-pub fn verify_password_hash(base64_password: &str, hash: &str) -> bool {
+pub fn verify_password_hash(base64_password: &str, hash: &str) -> ServiceResult<bool> {
     let password = decode_base64_password(base64_password);
 
-    bcrypt::verify(password, hash).unwrap_or(false)
+    let parsed_hash = PasswordHash::new(hash)?;
+
+    Ok(Argon2::default()
+        .verify_password(&password, &parsed_hash)
+        .is_ok())
 }
 
 

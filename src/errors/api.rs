@@ -26,6 +26,8 @@ impl ResponseError for ServiceError {
             ServiceError::PreconditionFailed(_) => StatusCode::PRECONDITION_FAILED,
             ServiceError::Forbidden(_) => StatusCode::FORBIDDEN,
             ServiceError::Gone(_) => StatusCode::GONE,
+            ServiceError::Argon2PasswordHash(_) => StatusCode::EXPECTATION_FAILED,
+            ServiceError::Argon2Phc(_) => StatusCode::EXPECTATION_FAILED,
         }
     }
 
@@ -51,6 +53,8 @@ impl ResponseError for ServiceError {
             ServiceError::LettreBase(_) => "E131: Email sending error",
             ServiceError::LettreSmtp(_) => "E132: SMTP server error",
             ServiceError::RandomGeneration(_) => "E123: Random number generation error",
+            ServiceError::Argon2PasswordHash(_) => "Argon2 password hash error",
+            ServiceError::Argon2Phc(_) => "Argon2 PHC error",
         };
 
         // Full internal error goes to logs.

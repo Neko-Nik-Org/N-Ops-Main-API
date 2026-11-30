@@ -1,5 +1,8 @@
-use crate::security::device_token::{build_device_token, hash_device_token, generate_refresh_token_hash, verify_refresh_token_hash};
 use crate::cache::redis_cache::{delete_redis_cache, get_redis_cache, set_redis_cache};
+use crate::security::auth_tools::{generate_password_hash, verify_password_hash};
+use crate::security::device_token::{build_device_token, hash_device_token};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use crate::errors::{ServiceError, ServiceResult};
 use crate::features::users::SessionUser;
 use super::dto::DeviceLoginReqDto;
@@ -98,7 +101,8 @@ pub async fn create_device_refresh_token(state: &AppState, device_login_req: Dev
 
     // Create a new device session for the given device details (Refresh Token)
     let refresh_token = uuid::Uuid::new_v4().to_string();
-    let refresh_token_hash = generate_refresh_token_hash(&refresh_token);
+    let refresh_token_base64 = BASE64_STANDARD.encode(&refresh_token);
+    let refresh_token_hash = generate_password_hash(&refresh_token_base64)?;
 
     // Create a new device session in the repository
     repository::create_new_device_session(&state.pg_pool, &device_login_req, &refresh_token_hash).await?;
@@ -117,10 +121,11 @@ pub async fn get_user_name_from_device_session(state: &AppState, user_id: i64, d
     let device_session = device_session.unwrap();
 
     // Check if the provided refresh token matches the stored hash
-    let refresh_token_valid = verify_refresh_token_hash(
-        &refresh_token,
+    let refresh_token_base64 = BASE64_STANDARD.encode(&refresh_token);
+    let refresh_token_valid = verify_password_hash(
+        &refresh_token_base64,
         &device_session.session_token_hash
-    );
+    )?;
     if !refresh_token_valid {
         return Err(ServiceError::Unauthorized("Invalid refresh token".into()));
     }

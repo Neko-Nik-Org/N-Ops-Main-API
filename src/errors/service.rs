@@ -1,3 +1,5 @@
+use argon2::password_hash::Error as Argon2PasswordHashError;
+use argon2::password_hash::phc::Error as Argon2PhcError;
 use lettre::address::AddressError as LettreAddressError;
 use lettre::transport::smtp::Error as LettreSmtpError;
 use lettre::error::Error as LettreBaseError;
@@ -39,6 +41,12 @@ pub enum ServiceError {
 
     #[error("Random number generation error: {0}")]
     RandomGeneration(#[from] GetRandomError),
+
+    #[error("Argon2 password hash error: {0}")]
+    Argon2PasswordHash(#[from] Argon2PasswordHashError),
+
+    #[error("Argon2 PHC error: {0}")]
+    Argon2Phc(#[from] Argon2PhcError),
 
     // -----------------------------
     // Application-specific errors

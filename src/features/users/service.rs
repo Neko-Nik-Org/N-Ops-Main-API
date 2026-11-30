@@ -92,7 +92,7 @@ pub async fn create_user_session(state: &AppState, login_request: &LoginReqDto, 
     let user_auth_info = user_auth_info.unwrap();
 
     // Validate the password provided in the login request against the stored authentication information
-    if !verify_password_hash(&login_request.password, &user_auth_info.password_hash) {
+    if !verify_password_hash(&login_request.password, &user_auth_info.password_hash)? {
         return Err(ServiceError::Unauthorized("Invalid password".into()));
     }
 
@@ -145,7 +145,7 @@ pub async fn update_user_password(state: &AppState, organization_id: Uuid, user_
     validate_base64_password(&new_password_base64)?;
 
     // Generate the password hash from the new password
-    let new_password_hash = generate_password_hash(&new_password_base64);
+    let new_password_hash = generate_password_hash(&new_password_base64)?;
 
     // Update the password in the repository
     let result = repository::update_user_password(&state.pg_pool, organization_id, user_id, &new_password_hash).await?;
@@ -207,7 +207,7 @@ pub async fn create_user(state: &AppState, organization_id: Uuid, organization_n
     validate_base64_password(&create_request.password)?;
 
     // Generate the password hash from the provided password
-    let password_hash = generate_password_hash(&create_request.password);
+    let password_hash = generate_password_hash(&create_request.password)?;
 
     // Generate anti-phishing secret for the user (Encrypted)
     let anti_phishing_secret = generate_anti_phishing_code()?;
