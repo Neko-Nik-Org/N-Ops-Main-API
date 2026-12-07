@@ -58,7 +58,7 @@
 
 - Vault - (Secrets & config) (should have versioning)
     - Keys Store
-    - Secure Notes
+    - Secure Notes (Each have max of 20,000 characters)
     - Config files (Simple file storage)
 
 - Approvals

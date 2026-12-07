@@ -80,6 +80,7 @@ pub async fn user_login(request: HttpRequest, login_request: web::Json<LoginReqD
     // Store the user session in Redis with a 3-hour TTL
     set_redis_cache(&state.redis_cache, &session_key, &user_session, 3 * 60 * 60).await?;
 
+    // TODO: Make this Cookie-based + CSRF protection
     // Return the session creation response
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "message": "Session created successfully",
