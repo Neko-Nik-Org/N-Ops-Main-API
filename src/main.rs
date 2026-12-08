@@ -1,9 +1,22 @@
-use routes::{health, auth, users, tags, user_roles, vault_project, organization, ar_policy, invites, devices, vault_secret_keys};
 use actix_web::web::scope as actix_scope;
 use actix_web::middleware::from_fn;
 use actix_web::{App, HttpServer};
 use std::env::var as env_var;
 use actix_cors::Cors;
+use routes::{
+    vault_secret_keys,
+    command_template,
+    vault_project,
+    organization,
+    user_roles,
+    ar_policy,
+    invites,
+    devices,
+    health,
+    users,
+    auth,
+    tags
+};
 
 
 mod middleware;
@@ -191,6 +204,15 @@ async fn main() -> std::io::Result<()> {
                 .service(vault_secret_keys::list_secret_keys)
                 .service(vault_secret_keys::read_secret_key)
                 .service(vault_secret_keys::rollback_key)
+            )
+            .service(
+                actix_scope("/command-template")
+                .wrap(from_fn(middleware::user_session::auth_check))
+                .service(command_template::create_command)
+                // .service(command_template::update_command)  // Only authorized users can update command templates
+                // .service(command_template::delete_command)  // Only authorized users can delete command templates
+                // .service(command_template::list_commands)   // Anyone can list command templates
+                // .service(command_template::get_command)     // Anyone can get a specific command template by ID
             )
     })
     .bind(("0.0.0.0", 8686))?

@@ -1,0 +1,21 @@
+use crate::features::command_template::{self, CmdTemplateDto};
+use actix_web::{HttpResponse, delete, get, post, put, web};
+use crate::features::users::SessionUser;
+use crate::errors::ApiResponse;
+use crate::state::AppState;
+
+
+
+#[post("/create")]
+pub async fn create_command(session_user: web::ReqData<SessionUser>, data: web::Json<CmdTemplateDto>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let new_project_data = data.into_inner(); 
+
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["command_template:create"])?;
+
+    // Create the new command template
+    command_template::create_new_cmd_template(&state.pg_pool, session_user.organization_id, &new_project_data).await?;
+
+    Ok(HttpResponse::Created().finish())
+}

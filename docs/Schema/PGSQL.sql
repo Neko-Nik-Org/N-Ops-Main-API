@@ -50,6 +50,20 @@ CREATE TABLE resource_tag (
 );
 
 
+-- Commands (Command library)
+CREATE TABLE command_template (
+    command_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
+
+    template TEXT NOT NULL, -- Command template pattern or structure (example: "tail -f {path}", "systemctl {status|start|restart} {text}")
+    description TEXT,   -- Description of what the command does
+
+    is_streaming BOOLEAN DEFAULT FALSE,    -- Indicates if the command is of streaming type (like: tail -f logs)
+
+    UNIQUE (organization_id, template)
+);
+
+
 -- IP based Geographic Locations (IP range to Country mapping)
 CREATE TABLE ip_geo_locations (
     network CIDR PRIMARY KEY,
@@ -459,20 +473,6 @@ CREATE TABLE server (
 );
 
 
--- Commands (Command library)
-CREATE TABLE command (
-    command_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
-
-    template TEXT NOT NULL, -- Command template pattern or structure (example: "tail -f {path}", "systemctl {status|start|restart} {text}")
-    description TEXT,   -- Description of what the command does
-
-    streaming BOOLEAN DEFAULT FALSE,    -- Indicates if the command is of streaming type (like: tail -f logs)
-
-    UNIQUE (organization_id, template)
-);
-
-
 -- Policy per server
 CREATE TABLE server_policy (
     policy_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -489,7 +489,7 @@ CREATE TABLE server_policy (
 -- Server policy association with commands
 CREATE TABLE server_policy_command (
     server_policy_id BIGINT NOT NULL REFERENCES server_policy(policy_id) ON DELETE CASCADE,
-    command_id BIGINT NOT NULL REFERENCES command(command_id) ON DELETE CASCADE,
+    command_id BIGINT NOT NULL REFERENCES command_template(command_id) ON DELETE CASCADE,
 
     need_approval BOOLEAN DEFAULT FALSE,  -- Indicates if this command requires approval under the policy
 

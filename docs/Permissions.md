@@ -105,3 +105,16 @@ Vault secret key permissions are related to managing and accessing secret keys w
 | vault:keys:create | Allows creation of new vault secret keys |
 | vault:keys:edit   | Allows editing of existing vault secret keys |
 | vault:keys:delete | Allows deletion of vault secret keys |
+
+
+## Command Template Permissions
+
+Command template permissions are related to managing and accessing command templates within the system.
+
+Command template viewing is generally allowed for all users so that they can run existing command templates without needing explicit view permissions.
+
+| Permission | Description |
+|------------|-------------|
+| command_template:create | Allows creation of new command templates |
+| command_template:edit   | Allows editing of existing command templates |
+| command_template:delete | Allows deletion of command templates |

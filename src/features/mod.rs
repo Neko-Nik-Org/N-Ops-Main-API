@@ -1,4 +1,5 @@
 pub mod vault_secret_keys;
+pub mod command_template;
 pub mod vault_projects;
 pub mod organization;
 pub mod user_invite;
