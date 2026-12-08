@@ -15,7 +15,10 @@ pub async fn create_command(session_user: web::ReqData<SessionUser>, data: web::
     session_user.has_all_permissions(&["command_template:create"])?;
 
     // Create the new command template
-    command_template::create_new_cmd_template(&state.pg_pool, session_user.organization_id, &new_project_data).await?;
+    let result = command_template::create_new_cmd_template(&state.pg_pool, session_user.organization_id, &new_project_data).await?;
+    if result == 0 {
+        return Ok(HttpResponse::NotAcceptable().body("Failed to create command template"));
+    }
 
     Ok(HttpResponse::Created().finish())
 }
@@ -31,7 +34,10 @@ pub async fn update_command(session_user: web::ReqData<SessionUser>, path: web::
     session_user.has_all_permissions(&["command_template:edit"])?;
 
     // Update the command template
-    command_template::update_cmd_template(&state.pg_pool, session_user.organization_id, command_id, &updated_data).await?;
+    let result = command_template::update_cmd_template(&state.pg_pool, session_user.organization_id, command_id, &updated_data).await?;
+    if result == 0 {
+        return Ok(HttpResponse::NotAcceptable().body("Failed to update command template"));
+    }
 
     Ok(HttpResponse::Ok().finish())
 }
