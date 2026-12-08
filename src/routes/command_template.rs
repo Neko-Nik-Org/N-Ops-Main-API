@@ -1,4 +1,4 @@
-use crate::features::command_template::{self, CmdTemplateDto};
+use crate::features::command_template::{self, CmdTemplateDto, ListTemplatesQuery};
 use actix_web::{HttpResponse, delete, get, post, put, web};
 use crate::features::users::SessionUser;
 use crate::errors::ApiResponse;
@@ -34,4 +34,19 @@ pub async fn update_command(session_user: web::ReqData<SessionUser>, path: web::
     command_template::update_cmd_template(&state.pg_pool, session_user.organization_id, command_id, &updated_data).await?;
 
     Ok(HttpResponse::Ok().finish())
+}
+
+
+#[get("/list")]
+pub async fn list_commands(session_user: web::ReqData<SessionUser>, query: web::Query<ListTemplatesQuery>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let list_cmd_query = query.into_inner();
+
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["command_template:view"])?;
+
+    // List the command templates
+    let templates = command_template::list_cmd_templates(&state.pg_pool, session_user.organization_id, &list_cmd_query).await?;
+
+    Ok(HttpResponse::Ok().json(templates))
 }

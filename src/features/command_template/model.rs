@@ -5,10 +5,11 @@ use uuid::Uuid;
 
 
 #[derive(Serialize, RowFrom)]
-pub struct ResourceTag {
-    pub tag_id: i64,
+pub struct CommandTemplate {
+    pub command_id: i64,
     pub organization_id: Uuid,
 
-    pub tag_name: String,
-    pub tag_description: String,
+    pub template: String,
+    pub description: String,
+    pub is_streaming: bool,
 }

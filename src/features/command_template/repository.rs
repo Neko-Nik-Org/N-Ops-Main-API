@@ -1,6 +1,6 @@
+use super::dto::{CmdTemplateDto, ListTemplatesQuery};
 use deadpool_postgres::Pool as PgPool;
-use super::dto::CmdTemplateDto;
-use super::model::ResourceTag;
+use super::model::CommandTemplate;
 use crate::errors::PgResult;
 
 
@@ -48,4 +48,37 @@ pub async fn update_cmd_template(db_pool: &PgPool, organization_id: uuid::Uuid, 
         .await?;
 
     Ok(result)
+}
+
+
+pub async fn list_cmd_templates(db_pool: &PgPool, organization_id: uuid::Uuid, query: &ListTemplatesQuery) -> PgResult<Vec<CommandTemplate>> {
+    let client = db_pool.get().await?;
+
+    let rows = client
+        .query(
+            r#"
+            SELECT
+                command_id,
+                organization_id,
+                template,
+                description,
+                is_streaming
+            FROM command_template
+            WHERE organization_id = $1
+            AND ($2::TEXT IS NULL OR template ILIKE '%' || $2 || '%')
+            ORDER BY
+                CASE WHEN $3::BOOLEAN THEN template END ASC,
+                CASE WHEN NOT $3::BOOLEAN THEN template END DESC
+            LIMIT $4 OFFSET $5
+            "#,
+            &[
+                &organization_id,
+                &query.template,
+                &query.sort_ascending,
+                &query.limit,
+                &query.offset
+            ]
+        ).await?;
+
+    Ok(CommandTemplate::from_rows(rows))
 }
