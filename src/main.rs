@@ -212,7 +212,7 @@ async fn main() -> std::io::Result<()> {
                 .service(command_template::update_command)
                 // .service(command_template::delete_command)  // Only authorized users can delete command templates
                 .service(command_template::list_commands)
-                // .service(command_template::get_command)     // Anyone can get a specific command template by ID
+                .service(command_template::get_command)
             )
     })
     .bind(("0.0.0.0", 8686))?

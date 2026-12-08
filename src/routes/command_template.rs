@@ -48,11 +48,20 @@ pub async fn list_commands(session_user: web::ReqData<SessionUser>, query: web::
     let session_user = session_user.into_inner();
     let list_cmd_query = query.into_inner();
 
-    // Validate that the session user has the required permissions
-    session_user.has_all_permissions(&["command_template:view"])?;
-
     // List the command templates
     let templates = command_template::list_cmd_templates(&state.pg_pool, session_user.organization_id, &list_cmd_query).await?;
 
     Ok(HttpResponse::Ok().json(templates))
+}
+
+
+#[get("/get/{command_id}")]
+pub async fn get_command(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let command_id = path.into_inner();
+
+    // Get the specific command template by ID
+    let cmd_template = command_template::get_cmd_template(&state.pg_pool, session_user.organization_id, command_id).await?;
+
+    Ok(HttpResponse::Ok().json(cmd_template))
 }

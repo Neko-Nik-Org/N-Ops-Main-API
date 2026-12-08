@@ -82,3 +82,28 @@ pub async fn list_cmd_templates(db_pool: &PgPool, organization_id: uuid::Uuid, q
 
     Ok(CommandTemplate::from_rows(rows))
 }
+
+
+pub async fn get_cmd_template(db_pool: &PgPool, organization_id: uuid::Uuid, command_id: i64) -> PgResult<Option<CommandTemplate>> {
+    let client = db_pool.get().await?;
+
+    let row = client
+        .query_opt(
+            r#"
+            SELECT
+                command_id,
+                organization_id,
+                template,
+                description,
+                is_streaming
+            FROM command_template
+            WHERE organization_id = $1 AND command_id = $2
+            "#,
+            &[
+                &organization_id,
+                &command_id
+            ]
+        ).await?;
+
+    Ok(row.map(CommandTemplate::from))
+}

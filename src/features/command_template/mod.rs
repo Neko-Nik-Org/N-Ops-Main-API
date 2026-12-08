@@ -5,5 +5,5 @@ mod dto;
 
 
 pub use dto::{CmdTemplateDto, ListTemplatesQuery};
-pub use repository::{create_new_cmd_template, update_cmd_template, list_cmd_templates};
+pub use repository::{create_new_cmd_template, update_cmd_template, list_cmd_templates, get_cmd_template};
 // pub use service::{create_new_tag, update_tag_data, delete_tag, get_tag, list_all_tags, fetch_org_tag_ids};
