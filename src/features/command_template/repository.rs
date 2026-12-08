@@ -107,3 +107,23 @@ pub async fn get_cmd_template(db_pool: &PgPool, organization_id: uuid::Uuid, com
 
     Ok(row.map(CommandTemplate::from))
 }
+
+
+pub async fn delete_cmd_template(db_pool: &PgPool, organization_id: uuid::Uuid, command_id: i64) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            DELETE FROM command_template
+            WHERE organization_id = $1 AND command_id = $2
+            "#,
+            &[
+                &organization_id,
+                &command_id
+            ]
+        )
+        .await?;
+
+    Ok(result)
+}

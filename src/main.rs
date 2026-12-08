@@ -210,7 +210,7 @@ async fn main() -> std::io::Result<()> {
                 .wrap(from_fn(middleware::user_session::auth_check))
                 .service(command_template::create_command)
                 .service(command_template::update_command)
-                // .service(command_template::delete_command)  // Only authorized users can delete command templates
+                .service(command_template::delete_command)
                 .service(command_template::list_commands)
                 .service(command_template::get_command)
             )
