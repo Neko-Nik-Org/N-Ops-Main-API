@@ -209,7 +209,7 @@ async fn main() -> std::io::Result<()> {
                 actix_scope("/command-template")
                 .wrap(from_fn(middleware::user_session::auth_check))
                 .service(command_template::create_command)
-                // .service(command_template::update_command)  // Only authorized users can update command templates
+                .service(command_template::update_command)
                 // .service(command_template::delete_command)  // Only authorized users can delete command templates
                 // .service(command_template::list_commands)   // Anyone can list command templates
                 // .service(command_template::get_command)     // Anyone can get a specific command template by ID

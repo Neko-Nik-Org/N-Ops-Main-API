@@ -19,3 +19,19 @@ pub async fn create_command(session_user: web::ReqData<SessionUser>, data: web::
 
     Ok(HttpResponse::Created().finish())
 }
+
+
+#[put("/update/{command_id}")]
+pub async fn update_command(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, data: web::Json<CmdTemplateDto>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let command_id = path.into_inner();
+    let updated_data = data.into_inner();
+
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["command_template:edit"])?;
+
+    // Update the command template
+    command_template::update_cmd_template(&state.pg_pool, session_user.organization_id, command_id, &updated_data).await?;
+
+    Ok(HttpResponse::Ok().finish())
+}
