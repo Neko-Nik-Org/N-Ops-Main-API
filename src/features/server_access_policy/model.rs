@@ -18,10 +18,18 @@ enum AccessPermissionMode {
 
 #[derive(Debug, Serialize, Deserialize, ToSql, FromSql)]
 #[postgres(name = "command_execution_mode", rename_all = "SCREAMING_SNAKE_CASE")]
-enum CommandExecutionMode {
+pub enum CommandExecutionMode {
     AllowAll,
     BlockAll,
     Selective,
+}
+
+
+#[derive(Serialize, Deserialize, RowFrom)]
+pub struct SAPcommandAssociation {  // Server Access Policy command association
+    pub server_access_policy_id: i64,
+    pub command_id: i64,
+    pub requires_approval: bool,
 }
 
 
@@ -33,8 +41,6 @@ pub struct MainPolicyInfo {
     pub policy_description: String,
 
     pub command_execution_policy_mode: CommandExecutionMode,
-    pub command_template_associations: Vec<i64>,
-
     pub interactive_shell_policy: JsonValue,
     pub server_metrics_policy: JsonValue,
     pub file_system_access_policy: JsonValue,

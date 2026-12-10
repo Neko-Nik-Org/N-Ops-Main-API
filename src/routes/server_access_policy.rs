@@ -12,7 +12,7 @@ use crate::features::server_access_policy::{
 
 
 
-#[get("/get/{policy_id}")]
+#[get("/get/policy/{policy_id}")]
 pub async fn fetch_policy(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, state: web::Data<AppState>) -> ApiResponse {
     let session_user = session_user.into_inner();
     let policy_id = path.into_inner();
@@ -27,6 +27,24 @@ pub async fn fetch_policy(session_user: web::ReqData<SessionUser>, path: web::Pa
     }
 
     Ok(HttpResponse::Ok().json(policy_data))
+}
+
+
+#[get("/get/associations/{policy_id}")]
+pub async fn list_policy_command_associations(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let policy_id = path.into_inner();
+
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["policy:sa:view"])?;
+
+    // Get the server access policy using the provided data and the session user's context
+    let policy_command_associations = server_access_policy::list_policy_command_associations(&state.pg_pool, session_user.organization_id, policy_id).await?;
+    if policy_command_associations.is_empty() {
+        return Ok(HttpResponse::NotFound().finish());
+    }
+
+    Ok(HttpResponse::Ok().json(policy_command_associations))
 }
 
 
@@ -45,22 +63,19 @@ pub async fn list_policies(session_user: web::ReqData<SessionUser>, path: web::Q
 }
 
 
-// #[post("/create")]
-// pub async fn create_policy(session_user: web::ReqData<SessionUser>, body: web::Json<CreatePolicyDto>, state: web::Data<AppState>) -> ApiResponse {
-//     let session_user = session_user.into_inner();
-//     let create_policy_dto = body.into_inner();
+#[post("/create")]
+pub async fn create_policy(session_user: web::ReqData<SessionUser>, body: web::Json<CreatePolicyDto>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let create_policy_dto = body.into_inner();
 
-//     // Validate that the session user has the required permissions
-//     session_user.has_all_permissions(&["policy:sa:view", "policy:sa:create"])?;
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["policy:sa:view", "policy:sa:create"])?;
 
-//     // Create the policy using the provided data and the session user's context
-//     let result = ar_policy::create_policy(&state.pg_pool, session_user.organization_id, create_policy_dto).await?;
-//     if result == 0 {
-//         return Ok(HttpResponse::NotAcceptable().json("Failed to create policy"));
-//     }
+    // Create the policy and get its ID
+    let policy_id = server_access_policy::create_policy(&state.pg_pool, session_user.organization_id, create_policy_dto).await?;
 
-//     Ok(HttpResponse::Created().finish())
-// }
+    Ok(HttpResponse::Created().json(policy_id))
+}
 
 
 // #[get("/check/{policy_id}")]

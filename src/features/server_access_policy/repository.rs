@@ -1,10 +1,11 @@
 use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, UpdatePolicyDto, PartialPolicyInfo};
-use crate::errors::{PgResult, PgPool};
-use super::model::MainPolicyInfo;
+use super::model::{MainPolicyInfo, SAPcommandAssociation};
+use crate::errors::{PgResult, PgPool, PgError};
+use uuid::Uuid;
 
 
 
-pub async fn get_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64) -> PgResult<Option<MainPolicyInfo>> {
+pub async fn get_policy(db_pool: &PgPool, organization_id: Uuid, policy_id: i64) -> PgResult<Option<MainPolicyInfo>> {
     let client = db_pool.get().await?;
 
     let row = client
@@ -40,7 +41,33 @@ pub async fn get_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id
 }
 
 
-pub async fn list_policies(db_pool: &PgPool, organization_id: uuid::Uuid, list_policy_dto: ListPolicyDto) -> PgResult<Vec<PartialPolicyInfo>> {
+pub async fn list_policy_command_associations(db_pool: &PgPool, organization_id: Uuid, policy_id: i64) -> PgResult<Vec<SAPcommandAssociation>> {
+    let client = db_pool.get().await?;
+
+    let rows = client
+        .query(
+            r#"
+            SELECT
+                server_access_policy_id,
+                command_id,
+                requires_approval
+            FROM server_access_policy_commands
+            WHERE
+                organization_id = $1
+                AND server_access_policy_id = $2
+            "#,
+            &[
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(SAPcommandAssociation::from_rows(rows))
+}
+
+
+pub async fn list_policies(db_pool: &PgPool, organization_id: Uuid, list_policy_dto: ListPolicyDto) -> PgResult<Vec<PartialPolicyInfo>> {
     let client = db_pool.get().await?;
 
     let rows = client
@@ -72,42 +99,92 @@ pub async fn list_policies(db_pool: &PgPool, organization_id: uuid::Uuid, list_p
 }
 
 
-// pub async fn create_policy(db_pool: &PgPool, organization_id: uuid::Uuid, create_policy_dto: CreatePolicyDto) -> PgResult<u64> {
-//     let client = db_pool.get().await?;
+pub async fn create_policy(db_pool: &PgPool, organization_id: Uuid, create_policy_dto: CreatePolicyDto) -> PgResult<i64> {
+    let mut client = db_pool.get().await?;
 
-//     let result = client
-//         .execute(
-//             r#"
-//             INSERT INTO access_restriction_policy (
-//                 organization_id,
-//                 policy_name,
-//                 policy_description,
-//                 enforce_totp_2fa,
-//                 enforce_email_2fa,
-//                 allow_device_logins,
-//                 has_ip_restriction,
-//                 has_geo_restriction,
-//                 allowed_ips,
-//                 allowed_geo_locations
-//             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-//             "#,
-//             &[
-//                 &organization_id,
-//                 &create_policy_dto.policy_name,
-//                 &create_policy_dto.description,
-//                 &create_policy_dto.enforce_totp_2fa,
-//                 &create_policy_dto.enforce_email_2fa,
-//                 &create_policy_dto.allow_device_logins,
-//                 &create_policy_dto.set_ip_restriction,
-//                 &create_policy_dto.set_geo_restriction,
-//                 &create_policy_dto.allowed_ips,
-//                 &create_policy_dto.allowed_geo_locations,
-//             ],
-//         )
-//         .await?;
+    let transaction = client.transaction().await?;
 
-//     Ok(result)
-// }
+    // First insert the new policy into the database
+    let row = transaction
+        .query_one(
+            r#"
+            INSERT INTO server_access_policy (
+                organization_id,
+                policy_name,
+                policy_description,
+                command_execution_policy_mode,
+                interactive_shell_policy,
+                server_metrics_policy,
+                file_system_access_policy,
+                server_logs_access_policy,
+                server_process_management_policy,
+                system_service_management_policy,
+                cron_job_management_policy,
+                firewall_management_policy,
+                ssh_key_management_policy,
+                container_management_policy
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+            RETURNING policy_id
+            "#,
+            &[
+                &organization_id,
+                &create_policy_dto.policy_name,
+                &create_policy_dto.policy_description,
+                &create_policy_dto.command_execution_policy_mode,
+                &create_policy_dto.interactive_shell_policy,
+                &create_policy_dto.server_metrics_policy,
+                &create_policy_dto.file_system_access_policy,
+                &create_policy_dto.server_logs_access_policy,
+                &create_policy_dto.server_process_management_policy,
+                &create_policy_dto.system_service_management_policy,
+                &create_policy_dto.cron_job_management_policy,
+                &create_policy_dto.firewall_management_policy,
+                &create_policy_dto.ssh_key_management_policy,
+                &create_policy_dto.container_management_policy,
+            ],
+        )
+        .await?;
+
+    // If we reach this point, the policy was successfully inserted into the database
+    let policy_id: i64 = row.get("policy_id");
+
+    // So, create the many-to-many associations for server_access_policy_commands
+
+    // Collect the command IDs and requires_approval flags from the DTO
+    let command_ids = &create_policy_dto
+        .command_template_associations
+        .iter()
+        .map(|association| association.command_id)
+        .collect::<Vec<i64>>();
+
+    // Collect the requires_approval flags from the DTO
+    let requires_approval_flags = &create_policy_dto
+        .command_template_associations
+        .iter()
+        .map(|association| association.requires_approval)
+        .collect::<Vec<bool>>();
+
+    // Insert the many-to-many associations for server_access_policy_commands
+    transaction
+        .execute(
+            r#"
+            INSERT INTO server_access_policy_commands
+                (policy_id, command_id, requires_approval)
+            SELECT
+                $1,
+                command_id,
+                requires_approval
+            FROM UNNEST($2::BIGINT[], $3::BOOLEAN[])
+                AS associations(command_id, requires_approval)
+            "#,
+            &[&policy_id, &command_ids, &requires_approval_flags],
+        )
+        .await?;
+
+    transaction.commit().await?;
+
+    Ok(policy_id)
+}
 
 
 // pub async fn count_policy_associations(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64) -> PgResult<i64> {
