@@ -78,34 +78,19 @@ pub async fn create_policy(session_user: web::ReqData<SessionUser>, body: web::J
 }
 
 
-// #[get("/check/{policy_id}")]
-// pub async fn check_policy_association(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, state: web::Data<AppState>) -> ApiResponse {
-//     let session_user = session_user.into_inner();
-//     let policy_id = path.into_inner();
+#[delete("/delete/{policy_id}")]
+pub async fn delete_policy(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let policy_id = path.into_inner();
 
-//     // Validate that the session user has the required permissions
-//     session_user.has_all_permissions(&["policy:sa:view"])?;
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["policy:sa:view", "policy:sa:delete"])?;
 
-//     // Check the policy association (Count of users that have this policy, useful to do force delete and to know the impact)
-//     let association_count = ar_policy::count_policy_associations(&state.pg_pool, session_user.organization_id, policy_id).await?;
+    // Delete the policy - Fails if the policy has some associated servers
+    server_access_policy::delete_policy(&state.pg_pool, session_user.organization_id, policy_id).await?;
 
-//     Ok(HttpResponse::Ok().json(association_count))
-// }
-
-
-// #[delete("/delete/{policy_id}")]
-// pub async fn delete_policy(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, state: web::Data<AppState>) -> ApiResponse {
-//     let session_user = session_user.into_inner();
-//     let policy_id = path.into_inner();
-
-//     // Validate that the session user has the required permissions
-//     session_user.has_all_permissions(&["policy:sa:view", "policy:sa:delete"])?;
-
-//     // Delete the policy using the provided data and the session user's context
-//     ar_policy::delete_policy(&state.pg_pool, session_user.organization_id, policy_id).await?;
-
-//     Ok(HttpResponse::NoContent().finish())
-// }
+    Ok(HttpResponse::NoContent().finish())
+}
 
 
 // #[put("/update/{policy_id}")]

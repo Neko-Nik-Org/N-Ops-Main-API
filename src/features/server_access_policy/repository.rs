@@ -187,43 +187,43 @@ pub async fn create_policy(db_pool: &PgPool, organization_id: Uuid, create_polic
 }
 
 
-// pub async fn count_policy_associations(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64) -> PgResult<i64> {
-//     let client = db_pool.get().await?;
+pub async fn delete_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64) -> PgResult<u64> {
+    let client = db_pool.get().await?;
 
-//     let row = client
-//         .query_one(
-//             r#"
-//             SELECT COUNT(*) AS association_count
-//             FROM app_user au
-//             JOIN access_restriction_policy arp
-//                 ON arp.policy_id = au.access_restriction_policy_id
-//             WHERE arp.organization_id = $1
-//               AND arp.policy_id = $2
-//             "#,
-//             &[&organization_id, &policy_id],
-//         )
-//         .await?;
+    let row = client
+        .query_one(
+            r#"
+            SELECT EXISTS (
+                SELECT 1
+                FROM server
+                WHERE organization_id = $1
+                    AND server_access_policy_id = $2
+            )
+            "#,
+            &[&organization_id, &policy_id],
+        )
+        .await?;
 
-//     Ok(row.get("association_count"))
-// }
+    let has_associated_servers: bool = row.get(0);
 
+    // If there are associated servers, the policy cannot be deleted
+    if has_associated_servers {
+        return Err(PgError::Custom("Policy has some associated servers and cannot be deleted".into()));
+    }
 
-// pub async fn delete_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64) -> PgResult<u64> {
-//     let client = db_pool.get().await?;
+    let result = client
+        .execute(
+            r#"
+            DELETE FROM server_access_policy
+            WHERE organization_id = $1
+                AND policy_id = $2
+            "#,
+            &[&organization_id, &policy_id],
+        )
+        .await?;
 
-//     let result = client
-//         .execute(
-//             r#"
-//             DELETE FROM access_restriction_policy
-//             WHERE organization_id = $1
-//               AND policy_id = $2
-//             "#,
-//             &[&organization_id, &policy_id],
-//         )
-//         .await?;
-
-//     Ok(result)
-// }
+    Ok(result)
+}
 
 
 // pub async fn update_policy_base_info(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, name_info: UpdatePolicyBaseInfoDto) -> PgResult<u64> {

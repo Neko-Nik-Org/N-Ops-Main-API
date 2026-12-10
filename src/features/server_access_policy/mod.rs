@@ -11,6 +11,6 @@ pub use repository::{
     list_policy_command_associations,
     list_policies,
     create_policy,
-    // delete_policy,
+    delete_policy,
     get_policy
 };
