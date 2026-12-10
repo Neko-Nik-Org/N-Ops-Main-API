@@ -1,4 +1,8 @@
-use serde::Deserialize;
+use serde::{Serialize, Deserialize};
+use pg_row_derive::RowFrom;
+
+
+type ChronoUtc = chrono::DateTime<chrono::Utc>;
 
 
 
@@ -7,6 +11,16 @@ pub struct ListPolicyDto {
     pub policy_name: Option<String>,    // Filter policies by name (optional)
     pub limit: i64,
     pub offset: i64
+}
+
+
+#[derive(Serialize, RowFrom)]
+pub struct PartialPolicyInfo {
+    pub policy_id: i64,
+    pub policy_name: String,
+    pub policy_description: String,
+    pub created_at: ChronoUtc,
+    pub updated_at: ChronoUtc
 }
 
 

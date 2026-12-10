@@ -1,4 +1,4 @@
-use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, UpdatePolicyDto};
+use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, UpdatePolicyDto, PartialPolicyInfo};
 use crate::errors::{PgResult, PgPool};
 use super::model::MainPolicyInfo;
 
@@ -14,14 +14,20 @@ pub async fn get_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id
                 policy_id,
                 policy_name,
                 policy_description,
-                enforce_totp_2fa,
-                enforce_email_2fa,
-                allow_device_logins,
-                has_ip_restriction,
-                has_geo_restriction,
-                allowed_ips,
-                allowed_geo_locations
-            FROM access_restriction_policy
+                command_execution_policy_mode,
+                interactive_shell_policy,
+                server_metrics_policy,
+                file_system_access_policy,
+                server_logs_access_policy,
+                server_process_management_policy,
+                system_service_management_policy,
+                cron_job_management_policy,
+                firewall_management_policy,
+                ssh_key_management_policy,
+                container_management_policy,
+                created_at,
+                updated_at
+            FROM server_access_policy
             WHERE
                 organization_id = $1
                 AND policy_id = $2
@@ -34,41 +40,36 @@ pub async fn get_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id
 }
 
 
-// pub async fn list_policies(db_pool: &PgPool, organization_id: uuid::Uuid, list_policy_dto: ListPolicyDto) -> PgResult<Vec<PolicyInfo>> {
-//     let client = db_pool.get().await?;
+pub async fn list_policies(db_pool: &PgPool, organization_id: uuid::Uuid, list_policy_dto: ListPolicyDto) -> PgResult<Vec<PartialPolicyInfo>> {
+    let client = db_pool.get().await?;
 
-//     let rows = client
-//         .query(
-//             r#"
-//             SELECT
-//                 policy_id,
-//                 policy_name,
-//                 policy_description,
-//                 enforce_totp_2fa,
-//                 enforce_email_2fa,
-//                 allow_device_logins,
-//                 has_ip_restriction,
-//                 has_geo_restriction,
-//                 allowed_ips,
-//                 allowed_geo_locations
-//             FROM access_restriction_policy
-//             WHERE
-//                 organization_id = $1
-//                 AND ($2::text IS NULL OR policy_name ILIKE '%' || $2 || '%')
-//             LIMIT $3
-//             OFFSET $4
-//             "#,
-//             &[
-//                 &organization_id,
-//                 &list_policy_dto.policy_name,
-//                 &list_policy_dto.limit,
-//                 &list_policy_dto.offset,
-//             ],
-//         )
-//         .await?;
+    let rows = client
+        .query(
+            r#"
+            SELECT
+                policy_id,
+                policy_name,
+                policy_description,
+                created_at,
+                updated_at
+            FROM server_access_policy
+            WHERE
+                organization_id = $1
+                AND ($2::text IS NULL OR policy_name ILIKE '%' || $2 || '%')
+            LIMIT $3
+            OFFSET $4
+            "#,
+            &[
+                &organization_id,
+                &list_policy_dto.policy_name,
+                &list_policy_dto.limit,
+                &list_policy_dto.offset,
+            ],
+        )
+        .await?;
 
-//     Ok(PolicyInfo::from_rows(rows))
-// }
+    Ok(PartialPolicyInfo::from_rows(rows))
+}
 
 
 // pub async fn create_policy(db_pool: &PgPool, organization_id: uuid::Uuid, create_policy_dto: CreatePolicyDto) -> PgResult<u64> {

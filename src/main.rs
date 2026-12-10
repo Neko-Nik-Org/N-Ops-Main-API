@@ -218,11 +218,11 @@ async fn main() -> std::io::Result<()> {
             .service(
                 actix_scope("/policy/server-access")
                 .wrap(from_fn(middleware::user_session::auth_check))
+                .service(server_access_policy::list_policies)
                 .service(server_access_policy::fetch_policy)
                 // .service(server_access_policy::create_policy)
                 // .service(server_access_policy::update_policy)
                 // .service(server_access_policy::delete_policy)
-                // .service(server_access_policy::list_policies)
             )
             // .service(
             //     actix_scope("/server")
