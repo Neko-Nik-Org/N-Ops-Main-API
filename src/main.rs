@@ -4,6 +4,7 @@ use actix_web::{App, HttpServer};
 use std::env::var as env_var;
 use actix_cors::Cors;
 use routes::{
+    server_access_policy,
     vault_secret_keys,
     command_template,
     vault_project,
@@ -214,6 +215,41 @@ async fn main() -> std::io::Result<()> {
                 .service(command_template::list_commands)
                 .service(command_template::get_command)
             )
+            .service(
+                actix_scope("/policy/server-access")
+                .wrap(from_fn(middleware::user_session::auth_check))
+                .service(server_access_policy::fetch_policy)
+                // .service(server_access_policy::create_policy)
+                // .service(server_access_policy::update_policy)
+                // .service(server_access_policy::delete_policy)
+                // .service(server_access_policy::list_policies)
+            )
+            // .service(
+            //     actix_scope("/server")
+            //     .wrap(from_fn(middleware::user_session::auth_check))
+            //     .service(server::create_server)
+            //     .service(server::update_server)
+            //     .service(server::delete_server)
+            //     .service(server::list_servers)
+            //     .service(server::get_server)
+            // )
+            // .service(
+            //     actix_scope("/meet/room")
+            //     .wrap(from_fn(middleware::user_session::auth_check))
+            //     .service(meet::create_meet_room)    // Create a new meeting room
+            //     .service(meet::join_meet_room)    // Join an existing meeting room
+            //     .service(meet::list_meet_rooms)    // List all meeting rooms
+            //     .service(meet::get_meet_room)    // Get details of a specific meeting room
+            //     .service(meet::delete_meet_room)    // Delete a specific meeting room (Should be the one who created it)
+            // )
+            // .service(
+            //     actix_scope("/meet/participant")
+            //     .wrap(from_fn(middleware::user_session::auth_check))
+            //     .service(meet::invite_participant)     // Invite a user to a meeting room
+            //     .service(meet::remove_participant)     // Remove a user from a meeting room
+            //     .service(meet::ban_participant)     // Ban a user from a meeting room
+            //     .service(meet::list_all_participants)     // List all participants in a meeting room
+            // )
     })
     .bind(("0.0.0.0", 8686))?
     .workers(env_var("API_WORKERS_COUNT").unwrap_or("4".to_string()).parse().unwrap())

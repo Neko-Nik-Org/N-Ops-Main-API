@@ -118,3 +118,15 @@ Command template viewing is generally allowed for all users so that they can run
 | command_template:create | Allows creation of new command templates |
 | command_template:edit   | Allows editing of existing command templates |
 | command_template:delete | Allows deletion of command templates |
+
+
+## Server Access Policy Permissions
+
+Server access policy permissions are related to managing and accessing server access policies within the system.
+
+| Permission | Description |
+|------------|-------------|
+| policy:sa:view | Allows viewing of server access policies |
+| policy:sa:create | Allows creation of new server access policies |
+| policy:sa:edit   | Allows editing of existing server access policies |
+| policy:sa:delete | Allows deletion of server access policies |

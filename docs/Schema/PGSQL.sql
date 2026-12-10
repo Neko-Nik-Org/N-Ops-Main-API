@@ -32,6 +32,10 @@ CREATE TABLE organization (
     ss_keys_limit INT NOT NULL,      -- Total number of secret keys allowed per project
     ss_notes_limit INT NOT NULL,   -- Total number of notes allowed per project
 
+    -- Meeting room limits within the organization
+    meet_room_limit INT NOT NULL,   -- Total number of meeting rooms allowed in the organization
+    meet_participant_limit INT NOT NULL,   -- Total number of participants allowed per meeting room
+
     -- Additional limits can be added here as needed
 
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
@@ -95,7 +99,7 @@ CREATE TABLE app_user (
     is_email_verified BOOLEAN DEFAULT FALSE NOT NULL,  -- Is email verified
 
     -- Role assigned to the user within the organization
-    role_id BIGINT NOT NULL REFERENCES user_role(role_id) ON DELETE CASCADE,
+    role_id BIGINT NOT NULL REFERENCES user_role(role_id) ON DELETE RESTRICT,
 
     -- Access restriction policy applied to this user
     access_restriction_policy_id BIGINT REFERENCES access_restriction_policy(policy_id) ON DELETE SET NULL,
@@ -230,6 +234,67 @@ CREATE TABLE organization_invitation (
 );
 
 
+---------------- Servers and its access policies ----------------
+
+
+-- Servers per organization and their access policies
+CREATE TABLE server (
+    server_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
+    resource_tag_id BIGINT NOT NULL REFERENCES resource_tag(tag_id) ON DELETE RESTRICT,
+
+    server_name VARCHAR(255) NOT NULL,
+
+    server_access_policy_id BIGINT NOT NULL REFERENCES server_access_policy(policy_id) ON DELETE RESTRICT
+
+    -- Add additional server-specific details as needed (Should be added from the server agent)
+);
+
+
+-- Server access policy related types and tables
+CREATE TYPE command_execution_mode AS ENUM (
+    'ALLOW_ALL',    -- Allow all command executions (Even added in future)
+    'BLOCK_ALL',    -- Block all command executions
+    'SELECTIVE'     -- Allow only selective command executions based on server_policy <-> command_template association
+);
+
+
+-- Server access policy (per server)
+CREATE TABLE server_access_policy (
+    policy_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
+
+    policy_name VARCHAR(255) NOT NULL,
+    policy_description TEXT NOT NULL,
+
+    command_execution_policy_mode command_execution_mode NOT NULL,  -- Type of command policy
+    interactive_shell_policy JSONB NOT NULL,  -- Policy for interactive shell access (SSH kind from UI)
+    server_metrics_policy JSONB NOT NULL,  -- Policy for server metrics collection (Real time)
+    file_system_access_policy JSONB NOT NULL,  -- Policy for file access and management
+    server_logs_access_policy JSONB NOT NULL,  -- Policy for server logging
+    server_process_management_policy JSONB NOT NULL,  -- Policy for server processes management
+    system_service_management_policy JSONB NOT NULL,  -- Policy for server services management (system services)
+    cron_job_management_policy JSONB NOT NULL,  -- Policy for server cron jobs management
+    firewall_management_policy JSONB NOT NULL,  -- Policy for server firewall management
+    ssh_key_management_policy JSONB NOT NULL,  -- Policy for server SSH key management
+    container_management_policy JSONB NOT NULL,  -- Policy for server container management
+
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+-- Server policy association with commands
+CREATE TABLE server_access_policy_commands (
+    server_access_policy_id BIGINT NOT NULL REFERENCES server_access_policy(policy_id) ON DELETE CASCADE,
+    command_id BIGINT NOT NULL REFERENCES command_template(command_id) ON DELETE CASCADE,
+
+    requires_approval BOOLEAN NOT NULL DEFAULT FALSE,  -- Indicates if this command requires approval under the policy
+
+    PRIMARY KEY (server_access_policy_id, command_id)
+);
+
+
 ---------------- Vault Services (SS - Secret Store) ----------------
 
 
@@ -257,7 +322,7 @@ CREATE TABLE vault_secret_keys (
     current_version BIGINT NOT NULL DEFAULT 1,  -- Current version that is in use
 
     -- Associated resource tag for the secret key (Only one tag can be associated per secret key)
-    resource_tag BIGINT NOT NULL REFERENCES resource_tag(tag_id) ON DELETE CASCADE,
+    resource_tag BIGINT NOT NULL REFERENCES resource_tag(tag_id) ON DELETE RESTRICT,
 
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -456,42 +521,41 @@ CREATE TABLE api_key_vault_project (
 );
 
 
----------------- Servers (TODO) ----------------
+---------------- Meet Rooms (TODO) ----------------
 
 
--- Servers
-CREATE TABLE server (
-    server_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-- Design is perfect: Just building is now pending
+
+CREATE TABLE meeting_room (
+    room_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    created_by_user_id BIGINT NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
     organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
-    resource_tag BIGINT NOT NULL REFERENCES resource_tag(tag_id) ON DELETE CASCADE,
 
-    server_name VARCHAR(255) NOT NULL,  -- Human-readable name for the server
-    server_policy_id BIGINT NOT NULL REFERENCES server_policy(policy_id) ON DELETE CASCADE,
+    room_name VARCHAR(100) NOT NULL,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    is_private BOOLEAN DEFAULT FALSE NOT NULL,
+    max_participants INTEGER NOT NULL DEFAULT 10,
+
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 
--- Policy per server
-CREATE TABLE server_policy (
-    policy_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-
-    policy_name VARCHAR(255) NOT NULL,  -- Human-readable name for the policy
-
-    permissions JSONB,  -- TODO: Permissions associated with the policy
-
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TYPE participant_status AS ENUM (
+    'JOINED',    -- Participant has joined the meeting room
+    'INVITED',    -- Participant has been invited to the meeting room but has not joined yet
+    'BANNED'    -- Participant has been banned from the meeting room
 );
 
 
--- Server policy association with commands
-CREATE TABLE server_policy_command (
-    server_policy_id BIGINT NOT NULL REFERENCES server_policy(policy_id) ON DELETE CASCADE,
-    command_id BIGINT NOT NULL REFERENCES command_template(command_id) ON DELETE CASCADE,
+CREATE TABLE meeting_room_participants (
+    room_id BIGINT NOT NULL REFERENCES meeting_room(room_id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
 
-    need_approval BOOLEAN DEFAULT FALSE,  -- Indicates if this command requires approval under the policy
+    participant_status participant_status NOT NULL DEFAULT 'INVITED',
 
-    PRIMARY KEY (server_policy_id, command_id)
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    last_joined_at TIMESTAMPTZ,
+
+    PRIMARY KEY (room_id, user_id)
 );

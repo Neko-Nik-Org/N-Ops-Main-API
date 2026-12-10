@@ -1,3 +1,4 @@
+pub mod server_access_policy;
 pub mod vault_secret_keys;
 pub mod command_template;
 pub mod vault_projects;

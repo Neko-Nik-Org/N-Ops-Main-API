@@ -10,3 +10,4 @@ pub mod organization;
 pub mod vault_project;
 pub mod command_template;
 pub mod vault_secret_keys;
+pub mod server_access_policy;
