@@ -93,26 +93,26 @@ pub async fn delete_policy(session_user: web::ReqData<SessionUser>, path: web::P
 }
 
 
-// #[put("/update/{policy_id}")]
-// pub async fn update_policy_info(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, body: web::Json<UpdatePolicyBaseInfoDto>, state: web::Data<AppState>) -> ApiResponse {
-//     let session_user = session_user.into_inner();
-//     let policy_id = path.into_inner();
-//     let update_policy_dto = body.into_inner();
+#[patch("/update/info/{policy_id}")]
+pub async fn update_policy_info(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, body: web::Json<UpdatePolicyBaseInfoDto>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let policy_id = path.into_inner();
+    let update_policy_dto = body.into_inner();
 
-//     // Validate that the session user has the required permissions
-//     session_user.has_all_permissions(&["policy:sa:view", "policy:sa:edit"])?;
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["policy:sa:view", "policy:sa:edit"])?;
 
-//     // Update the policy using the provided data and the session user's context
-//     let result = ar_policy::update_policy_base_info(&state.pg_pool, session_user.organization_id, policy_id, update_policy_dto).await?;
-//     if result == 0 {
-//         return Ok(HttpResponse::NotAcceptable().json("Failed to update policy"));
-//     }
+    // Update the policy using the provided data and the session user's context
+    let result = server_access_policy::update_policy_base_info(&state.pg_pool, session_user.organization_id, policy_id, update_policy_dto).await?;
+    if result == 0 {
+        return Ok(HttpResponse::NotAcceptable().json("Failed to update policy"));
+    }
 
-//     Ok(HttpResponse::Ok().finish())
-// }
+    Ok(HttpResponse::Ok().finish())
+}
 
 
-// #[patch("/update/{policy_id}")]
+// #[put("/update/associations/{policy_id}")]
 // pub async fn update_policy_enforcement(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, body: web::Json<UpdatePolicyDto>, state: web::Data<AppState>) -> ApiResponse {
 //     let session_user = session_user.into_inner();
 //     let policy_id = path.into_inner();
