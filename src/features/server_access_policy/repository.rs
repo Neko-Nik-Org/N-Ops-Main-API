@@ -190,7 +190,7 @@ pub async fn create_policy(db_pool: &PgPool, organization_id: Uuid, create_polic
         .execute(
             r#"
             INSERT INTO server_access_policy_commands
-                (policy_id, command_id, requires_approval)
+                (server_access_policy_id, command_id, requires_approval)
             SELECT
                 $1,
                 command_id,
@@ -237,7 +237,7 @@ pub async fn delete_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy
             r#"
             DELETE FROM server_access_policy
             WHERE organization_id = $1
-                AND policy_id = $2
+                AND server_access_policy_id = $2
             "#,
             &[&organization_id, &policy_id],
         )
@@ -253,7 +253,7 @@ pub async fn update_policy_base_info(db_pool: &PgPool, organization_id: uuid::Uu
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET policy_name = $1,
                 policy_description = $2,
                 updated_at = NOW()
@@ -279,7 +279,7 @@ pub async fn replace_interactive_shell_policy(db_pool: &PgPool, organization_id:
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET interactive_shell_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -303,7 +303,7 @@ pub async fn replace_server_metrics_policy(db_pool: &PgPool, organization_id: uu
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET server_metrics_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -327,7 +327,7 @@ pub async fn replace_file_system_access_policy(db_pool: &PgPool, organization_id
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET file_system_access_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -351,7 +351,7 @@ pub async fn replace_server_logs_access_policy(db_pool: &PgPool, organization_id
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET server_logs_access_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -375,7 +375,7 @@ pub async fn replace_server_process_management_policy(db_pool: &PgPool, organiza
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET server_process_management_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -399,7 +399,7 @@ pub async fn replace_system_service_management_policy(db_pool: &PgPool, organiza
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET system_service_management_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -423,7 +423,7 @@ pub async fn replace_cron_job_management_policy(db_pool: &PgPool, organization_i
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET cron_job_management_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -447,7 +447,7 @@ pub async fn replace_firewall_management_policy(db_pool: &PgPool, organization_i
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET firewall_management_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -471,7 +471,7 @@ pub async fn replace_ssh_key_management_policy(db_pool: &PgPool, organization_id
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET ssh_key_management_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
@@ -495,7 +495,7 @@ pub async fn replace_container_management_policy(db_pool: &PgPool, organization_
     let result = client
         .execute(
             r#"
-            UPDATE access_restriction_policy
+            UPDATE server_access_policy
             SET container_management_policy = $1,
                 updated_at = NOW()
             WHERE organization_id = $2
