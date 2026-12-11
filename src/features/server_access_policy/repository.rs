@@ -1,8 +1,28 @@
-use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, UpdatePolicyDto, PartialPolicyInfo};
-use super::model::{MainPolicyInfo, SAPcommandAssociation};
+use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, PartialPolicyInfo};
 use crate::errors::{PgResult, PgPool, PgError};
+use super::model::{
+    ServerProcessManagementPolicy,
+    SystemServiceManagementPolicy,
+    ContainerManagementPolicy,
+    FirewallManagementPolicy,
+    CronJobManagementPolicy,
+    SSHKeyManagementPolicy,
+    ServerLogsAccessPolicy,
+    InteractiveShellPolicy,
+    SAPcommandAssociation,
+    FileSystemAccessPolicy,
+    ServerMetricsPolicy,
+    MainPolicyInfo,
+};
 use uuid::Uuid;
 
+
+
+/// Serializes the given policy information into a JSON value.
+/// Returns a `PgError` if serialization fails.
+fn serialize_policy_info<T: serde::Serialize>(policy_info: T) -> Result<serde_json::Value, PgError> {
+    serde_json::to_value(policy_info).map_err(|e| PgError::Custom(format!("Failed to serialize policy info: {}", e)))
+}
 
 
 pub async fn get_policy(db_pool: &PgPool, organization_id: Uuid, policy_id: i64) -> PgResult<Option<MainPolicyInfo>> {
@@ -234,9 +254,10 @@ pub async fn update_policy_base_info(db_pool: &PgPool, organization_id: uuid::Uu
             r#"
             UPDATE access_restriction_policy
             SET policy_name = $1,
-                policy_description = $2
+                policy_description = $2,
+                updated_at = NOW()
             WHERE organization_id = $3
-              AND policy_id = $4
+                AND policy_id = $4
             "#,
             &[
                 &name_info.policy_name,
@@ -251,36 +272,241 @@ pub async fn update_policy_base_info(db_pool: &PgPool, organization_id: uuid::Uu
 }
 
 
-// pub async fn update_full_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, full_policy_info: UpdatePolicyDto) -> PgResult<u64> {
-//     let client = db_pool.get().await?;
+pub async fn replace_interactive_shell_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: InteractiveShellPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
 
-//     let result = client
-//         .execute(
-//             r#"
-//             UPDATE access_restriction_policy
-//             SET enforce_totp_2fa = $1,
-//                 enforce_email_2fa = $2,
-//                 has_ip_restriction = $3,
-//                 has_geo_restriction = $4,
-//                 allow_device_logins = $5,
-//                 allowed_ips = $6,
-//                 allowed_geo_locations = $7
-//             WHERE organization_id = $8
-//               AND policy_id = $9
-//             "#,
-//             &[
-//                 &full_policy_info.enforce_totp_2fa,
-//                 &full_policy_info.enforce_email_2fa,
-//                 &full_policy_info.set_ip_restriction,
-//                 &full_policy_info.set_geo_restriction,
-//                 &full_policy_info.allow_device_logins,
-//                 &full_policy_info.allowed_ips,
-//                 &full_policy_info.allowed_geo_locations,
-//                 &organization_id,
-//                 &policy_id,
-//             ],
-//         )
-//         .await?;
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET interactive_shell_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
 
-//     Ok(result)
-// }
+    Ok(result)
+}
+
+
+pub async fn replace_server_metrics_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: ServerMetricsPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET server_metrics_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_file_system_access_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: FileSystemAccessPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET file_system_access_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_server_logs_access_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: ServerLogsAccessPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET server_logs_access_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_server_process_management_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: ServerProcessManagementPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET server_process_management_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_system_service_management_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: SystemServiceManagementPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET system_service_management_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_cron_job_management_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: CronJobManagementPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET cron_job_management_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_firewall_management_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: FirewallManagementPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET firewall_management_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_ssh_key_management_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: SSHKeyManagementPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET ssh_key_management_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
+
+
+pub async fn replace_container_management_policy(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: ContainerManagementPolicy) -> PgResult<u64> {
+    let client = db_pool.get().await?;
+
+    let result = client
+        .execute(
+            r#"
+            UPDATE access_restriction_policy
+            SET container_management_policy = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &serialize_policy_info(policy_info)?,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    Ok(result)
+}
