@@ -50,9 +50,6 @@ pub async fn list_policy_command_associations(session_user: web::ReqData<Session
 
     // Get the server access policy using the provided data and the session user's context
     let policy_command_associations = server_access_policy::list_policy_command_associations(&state.pg_pool, session_user.organization_id, policy_id).await?;
-    if policy_command_associations.is_empty() {
-        return Ok(HttpResponse::NotFound().finish());
-    }
 
     Ok(HttpResponse::Ok().json(policy_command_associations))
 }
