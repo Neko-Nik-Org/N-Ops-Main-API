@@ -526,20 +526,20 @@ CREATE TABLE api_key_vault_project (
 ---------------- Meet Rooms (TODO) ----------------
 
 
--- Design is perfect: Just building is now pending
-
 CREATE TABLE meeting_room (
     room_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    meeting_code CHAR(12) UNIQUE NOT NULL,  -- Unique meeting code for the room (external people can use this to join)
 
     created_by_user_id BIGINT NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
     organization_id UUID NOT NULL REFERENCES organization(organization_id) ON DELETE CASCADE,
 
     room_name VARCHAR(100) NOT NULL,
+    room_details JSONB NOT NULL,    -- UI info like Panic call, normal call, description, etc.
 
-    is_private BOOLEAN DEFAULT FALSE NOT NULL,
-    max_participants INTEGER NOT NULL DEFAULT 10,
+    is_private BOOLEAN DEFAULT FALSE NOT NULL,  -- Indicates if the meeting room is private or visible to entire organization
 
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    expires_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP + INTERVAL '24 hours' NOT NULL
 );
 
 
@@ -550,14 +550,27 @@ CREATE TYPE participant_status AS ENUM (
 );
 
 
-CREATE TABLE meeting_room_participants (
+CREATE TABLE meeting_room_internal_participants (
     room_id BIGINT NOT NULL REFERENCES meeting_room(room_id) ON DELETE CASCADE,
     user_id BIGINT NOT NULL REFERENCES app_user(user_id) ON DELETE CASCADE,
 
     participant_status participant_status NOT NULL DEFAULT 'INVITED',
 
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    invited_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
     last_joined_at TIMESTAMPTZ,
 
     PRIMARY KEY (room_id, user_id)
+);
+
+
+CREATE TABLE meeting_room_external_participants (
+    room_id BIGINT NOT NULL REFERENCES meeting_room(room_id) ON DELETE CASCADE,
+    participant_name VARCHAR(255) NOT NULL,
+
+    participant_status participant_status NOT NULL DEFAULT 'INVITED',
+
+    invited_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    last_joined_at TIMESTAMPTZ,
+
+    PRIMARY KEY (room_id, participant_name)
 );
