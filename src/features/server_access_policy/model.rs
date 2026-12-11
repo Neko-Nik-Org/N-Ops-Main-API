@@ -17,6 +17,7 @@ enum AccessPermissionMode {
 
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, ToSql, FromSql)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[postgres(name = "command_execution_mode", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum CommandExecutionMode {
     AllowAll,
