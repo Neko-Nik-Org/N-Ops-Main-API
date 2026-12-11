@@ -536,10 +536,8 @@ CREATE TABLE meeting_room (
     room_name VARCHAR(100) NOT NULL,
     room_details JSONB NOT NULL,    -- UI info like Panic call, normal call, description, etc.
 
-    is_private BOOLEAN DEFAULT FALSE NOT NULL,  -- Indicates if the meeting room is private or visible to entire organization
-
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    expires_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP + INTERVAL '24 hours' NOT NULL
+    expires_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP + INTERVAL '24 hours' NOT NULL -- Max 21 days
 );
 
 
@@ -567,9 +565,12 @@ CREATE TABLE meeting_room_external_participants (
     room_id BIGINT NOT NULL REFERENCES meeting_room(room_id) ON DELETE CASCADE,
     participant_name VARCHAR(255) NOT NULL,
 
-    participant_status participant_status NOT NULL DEFAULT 'INVITED',
+    -- Store the token on the UI, so that they can use it to join the meeting room again
+    -- Safe to store the token on the client side as it is used to identify the external participant for rejoining the meeting room
+    participant_token CHAR(64) UNIQUE NOT NULL,  -- Token for the external participant to join the meeting room
 
-    invited_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    waiting_to_join BOOLEAN DEFAULT TRUE NOT NULL,  -- Indicates if the external participant is waiting to join the meeting room
+
     last_joined_at TIMESTAMPTZ,
 
     PRIMARY KEY (room_id, participant_name)

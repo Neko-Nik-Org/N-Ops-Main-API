@@ -249,18 +249,29 @@ async fn main() -> std::io::Result<()> {
             //     actix_scope("/meet/room")
             //     .wrap(from_fn(middleware::user_session::auth_check))
             //     .service(meet::create_meet_room)    // Create a new meeting room
-            //     .service(meet::join_meet_room)    // Join an existing meeting room
-            //     .service(meet::list_meet_rooms)    // List all meeting rooms
-            //     .service(meet::get_meet_room)    // Get details of a specific meeting room
+            //     .service(meet::join_meet_room_via_invite)    // Join an existing meeting room (Should be invited, direct join)
+            //     .service(meet::join_meet_room_via_code)    // Join an existing meeting room (Should have a valid meeting code)
+            //     .service(meet::list_private_meet_rooms)    // List all meeting rooms
+            //     .service(meet::list_public_meet_rooms)    // List all meeting rooms
+            //     .service(meet::get_meet_room)    // Get details of a specific meeting room (Anyone can view)
             //     .service(meet::delete_meet_room)    // Delete a specific meeting room (Should be the one who created it)
             // )
             // .service(
-            //     actix_scope("/meet/participant")
+            //     actix_scope("/meet/participant/internal")
             //     .wrap(from_fn(middleware::user_session::auth_check))
-            //     .service(meet::invite_participant)     // Invite a user to a meeting room
-            //     .service(meet::remove_participant)     // Remove a user from a meeting room
-            //     .service(meet::ban_participant)     // Ban a user from a meeting room
-            //     .service(meet::list_all_participants)     // List all participants in a meeting room
+            //     .service(meet::invite_internal_participant)     // Invite a user to a meeting room (Only Creator can invite)
+            //     .service(meet::accept_external_participant)     // Accept an external participant's request to join a meeting room
+            //     .service(meet::remove_internal_participant)     // Remove a user from a meeting room (Only Creator can remove)
+            //     .service(meet::remove_external_participant)     // Remove an external participant from a meeting room (Only Creator can remove)
+            //     .service(meet::list_internal_participants)     // List all participants in a meeting room (Anyone can view)
+            //     .service(meet::list_external_participants)     // List all participants in a meeting room (Anyone can view)
+            //     .service(meet::ban_internal_participant)     // Ban a user from a meeting room (Only Creator can ban)
+            // )
+            // .service(
+            //     actix_scope("/meet/participant/external")
+            //     .service(meet::external_join_meet_room)    // External participant requests to join a meeting room by meeting_code and optional of participant_token
+            //     .service(meet::external_leave_meet_room)    // External participant requests to leave a meeting room by meeting_code
+            //     .service(meet::external_list_all_participants)    // External participant requests list of participants in a meeting room by meeting_code
             // )
     })
     .bind(("0.0.0.0", 8686))?
