@@ -24,6 +24,9 @@
   <a href="https://github.com/Neko-Nik-Org/N-Ops-Main-API/releases">
     <img src="https://img.shields.io/github/v/release/Neko-Nik-Org/N-Ops-Main-API.svg?style=flat" alt="GitHub Release">
   </a>
+  <a href="https://www.bestpractices.dev/projects/17482">
+    <img src="https://www.bestpractices.dev/projects/17482/badge" alt="Best Practices Badge">
+  </a>
 </p>
 
 _N-Ops Main API_ is the backend of [N-Ops](https://nops.app), built by Neko Nik in partnership with YSPL. N-Ops manages servers, secrets and configuration, containers, monitoring, audit logs and automation from one control plane, self-hosted or managed.
@@ -56,4 +59,4 @@ Bug reports, feature proposals and documentation improvements are welcome. See [
 
 ## **License**
 
-- **Code (Software)**: Licensed under [GPL-3.0](LICENSE)
+Entire project along with its code, materials, and any contributions is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
