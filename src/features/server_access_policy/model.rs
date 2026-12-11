@@ -157,7 +157,6 @@ pub struct ContainerManagementPolicy {
 // ------- Implementations ------- //
 
 
-
 impl MainPolicyInfo {
     pub fn interactive_shell_policy(&self) -> InteractiveShellPolicy {
         serde_json::from_value(self.interactive_shell_policy.clone()).unwrap()
