@@ -69,13 +69,15 @@ pub async fn list_policy_command_associations(db_pool: &PgPool, organization_id:
         .query(
             r#"
             SELECT
-                server_access_policy_id,
-                command_id,
-                requires_approval
-            FROM server_access_policy_commands
+                sapc.server_access_policy_id,
+                sapc.command_id,
+                sapc.requires_approval
+            FROM server_access_policy_commands sapc
+            INNER JOIN server_access_policy sap
+                ON sap.policy_id = sapc.server_access_policy_id
             WHERE
-                organization_id = $1
-                AND server_access_policy_id = $2
+                sap.organization_id = $1
+                AND sap.policy_id = $2
             "#,
             &[
                 &organization_id,
