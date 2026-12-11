@@ -221,6 +221,7 @@ async fn main() -> std::io::Result<()> {
                 .service(server_access_policy::update_server_process_management_policy)
                 .service(server_access_policy::update_system_service_management_policy)
                 .service(server_access_policy::update_container_management_policy)
+                .service(server_access_policy::update_policy_command_associations)
                 .service(server_access_policy::update_cron_job_management_policy)
                 .service(server_access_policy::update_firewall_management_policy)
                 .service(server_access_policy::update_file_system_access_policy)
@@ -234,7 +235,6 @@ async fn main() -> std::io::Result<()> {
                 .service(server_access_policy::list_policies)
                 .service(server_access_policy::delete_policy)
                 .service(server_access_policy::fetch_policy)
-                // .service(server_access_policy::update_policy_command_associations)   // Also update the command_execution_policy_mode
             )
             // .service(
             //     actix_scope("/server")

@@ -14,6 +14,7 @@ use crate::features::server_access_policy::{
     InteractiveShellPolicy,
     FileSystemAccessPolicy,
     ServerMetricsPolicy,
+    UpdatePolicyCADto,
     CreatePolicyDto,
     ListPolicyDto,
     self
@@ -311,26 +312,20 @@ pub async fn update_container_management_policy(session_user: web::ReqData<Sessi
 }
 
 
+#[put("/update/associations/{policy_id}")]
+pub async fn update_policy_command_associations(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, body: web::Json<UpdatePolicyCADto>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let policy_id = path.into_inner();
+    let update_policy_cmd_asoc_dto = body.into_inner();
 
+    // Validate that the session user has the required permissions
+    session_user.has_all_permissions(&["policy:sa:view", "policy:sa:edit"])?;
 
+    // Update the policy command associations
+    let result = server_access_policy::update_policy_command_associations(&state.pg_pool, session_user.organization_id, policy_id, update_policy_cmd_asoc_dto).await?;
+    if result == 0 {
+        return Ok(HttpResponse::NotAcceptable().json("Failed to update policy"));
+    }
 
-
-
-// #[put("/update/associations/{policy_id}")]
-// pub async fn update_policy_enforcement(session_user: web::ReqData<SessionUser>, path: web::Path<i64>, body: web::Json<UpdatePolicyDto>, state: web::Data<AppState>) -> ApiResponse {
-//     let session_user = session_user.into_inner();
-//     let policy_id = path.into_inner();
-//     let update_full_policy_dto = body.into_inner();
-
-//     // Validate that the session user has the required permissions
-//     session_user.has_all_permissions(&["policy:sa:view", "policy:sa:edit"])?;
-
-//     // Update the enforcement settings of the policy
-//     let result = ar_policy::update_full_policy(&state.pg_pool, session_user.organization_id, policy_id, update_full_policy_dto).await?;
-
-//     if result == 0 {
-//         return Ok(HttpResponse::NotAcceptable().json("Failed to update policy"));
-//     }
-
-//     Ok(HttpResponse::Ok().finish())
-// }
+    Ok(HttpResponse::Ok().finish())
+}

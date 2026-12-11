@@ -1,4 +1,4 @@
-use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, PartialPolicyInfo};
+use super::dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, PartialPolicyInfo, UpdatePolicyCADto};
 use crate::errors::{PgResult, PgPool, PgError};
 use super::model::{
     ServerProcessManagementPolicy,
@@ -11,6 +11,7 @@ use super::model::{
     InteractiveShellPolicy,
     SAPcommandAssociation,
     FileSystemAccessPolicy,
+    CommandExecutionMode,
     ServerMetricsPolicy,
     MainPolicyInfo,
 };
@@ -507,6 +508,85 @@ pub async fn replace_container_management_policy(db_pool: &PgPool, organization_
             ],
         )
         .await?;
+
+    Ok(result)
+}
+
+
+pub async fn update_policy_command_associations(db_pool: &PgPool, organization_id: uuid::Uuid, policy_id: i64, policy_info: UpdatePolicyCADto) -> PgResult<u64> {
+    let mut client = db_pool.get().await?;
+    let transaction = client.transaction().await?;
+
+    // 1. Update execution mode
+    let result = transaction
+        .execute(
+            r#"
+            UPDATE server_access_policy
+            SET command_execution_policy_mode = $1,
+                updated_at = NOW()
+            WHERE organization_id = $2
+                AND policy_id = $3
+            "#,
+            &[
+                &policy_info.command_execution_policy_mode,
+                &organization_id,
+                &policy_id,
+            ],
+        )
+        .await?;
+
+    if result == 0 {
+        transaction.rollback().await?;
+        return Err(PgError::Custom("Policy not found".into()));
+    }
+
+    // 2. Remove existing command associations
+    transaction
+        .execute(
+            r#"
+            DELETE FROM server_access_policy_commands
+            WHERE server_access_policy_id = $1
+            "#,
+            &[&policy_id],
+        )
+        .await?;
+
+    // 3. Insert associations only when mode is SELECTIVE
+    if policy_info.command_execution_policy_mode == CommandExecutionMode::Selective {
+        let command_ids: Vec<i64> = policy_info
+            .command_template_associations
+            .iter()
+            .map(|association| association.command_id)
+            .collect();
+    
+        let requires_approval: Vec<bool> = policy_info
+            .command_template_associations
+            .iter()
+            .map(|association| association.requires_approval)
+            .collect();
+    
+        transaction
+            .execute(
+                r#"
+                INSERT INTO server_access_policy_commands
+                    (server_access_policy_id, command_id, requires_approval)
+                SELECT
+                    $1,
+                    command_id,
+                    requires_approval
+                FROM UNNEST($2::BIGINT[], $3::BOOLEAN[])
+                    AS associations(command_id, requires_approval)
+                "#,
+                &[
+                    &policy_id,
+                    &command_ids,
+                    &requires_approval,
+                ],
+            )
+            .await?;
+    }
+
+    transaction.commit().await?;
 
     Ok(result)
 }

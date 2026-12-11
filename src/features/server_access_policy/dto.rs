@@ -52,3 +52,10 @@ pub struct UpdatePolicyBaseInfoDto {
     pub policy_name: String,
     pub description: String
 }
+
+
+#[derive(Deserialize)]
+pub struct UpdatePolicyCADto {
+    pub command_execution_policy_mode: CommandExecutionMode,
+    pub command_template_associations: Vec<SAPcommandAssociation>
+}

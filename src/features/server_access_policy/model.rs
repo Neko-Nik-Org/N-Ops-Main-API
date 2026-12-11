@@ -16,7 +16,7 @@ enum AccessPermissionMode {
 }
 
 
-#[derive(Debug, Serialize, Deserialize, ToSql, FromSql)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, ToSql, FromSql)]
 #[postgres(name = "command_execution_mode", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum CommandExecutionMode {
     AllowAll,
@@ -151,46 +151,4 @@ pub struct ContainerManagementPolicy {
     pub copy_from_container: AccessPermissionMode,   // Copy files from containers
     pub copy_to_container: AccessPermissionMode,   // Copy files to containers
     pub compose_stack_management: AccessPermissionMode,   // Manage Docker Compose up, down, pull, restart
-}
-
-
-// ------- Implementations ------- //
-
-
-impl MainPolicyInfo {
-    pub fn interactive_shell_policy(&self) -> InteractiveShellPolicy {
-        serde_json::from_value(self.interactive_shell_policy.clone()).unwrap()
-    }
-
-    pub fn server_metrics_policy(&self) -> ServerMetricsPolicy {
-        serde_json::from_value(self.server_metrics_policy.clone()).unwrap()
-    }
-
-    pub fn file_system_access_policy(&self) -> FileSystemAccessPolicy {
-        serde_json::from_value(self.file_system_access_policy.clone()).unwrap()
-    }
-
-    pub fn server_logs_access_policy(&self) -> ServerLogsAccessPolicy {
-        serde_json::from_value(self.server_logs_access_policy.clone()).unwrap()
-    }
-
-    pub fn server_process_management_policy(&self) -> ServerProcessManagementPolicy {
-        serde_json::from_value(self.server_process_management_policy.clone()).unwrap()
-    }
-
-    pub fn system_service_management_policy(&self) -> SystemServiceManagementPolicy {
-        serde_json::from_value(self.system_service_management_policy.clone()).unwrap()
-    }
-
-    pub fn cron_job_management_policy(&self) -> CronJobManagementPolicy {
-        serde_json::from_value(self.cron_job_management_policy.clone()).unwrap()
-    }
-
-    pub fn ssh_key_management_policy(&self) -> SSHKeyManagementPolicy {
-        serde_json::from_value(self.ssh_key_management_policy.clone()).unwrap()
-    }
-
-    pub fn container_management_policy(&self) -> ContainerManagementPolicy {
-        serde_json::from_value(self.container_management_policy.clone()).unwrap()
-    }
 }

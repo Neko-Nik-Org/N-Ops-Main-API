@@ -3,7 +3,7 @@ mod model;
 mod dto;
 
 
-pub use dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto};
+pub use dto::{ListPolicyDto, CreatePolicyDto, UpdatePolicyBaseInfoDto, UpdatePolicyCADto};
 pub use model::{
     ServerProcessManagementPolicy,
     SystemServiceManagementPolicy,
@@ -20,6 +20,7 @@ pub use repository::{
     replace_server_process_management_policy,
     replace_system_service_management_policy,
     replace_container_management_policy,
+    update_policy_command_associations,
     replace_cron_job_management_policy,
     replace_firewall_management_policy,
     replace_file_system_access_policy,
