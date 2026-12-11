@@ -280,7 +280,9 @@ CREATE TABLE server_access_policy (
     container_management_policy JSONB NOT NULL,  -- Policy for server container management
 
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    UNIQUE (organization_id, policy_name)   -- Ensure that each organization has unique policy names
 );
 
 
