@@ -280,6 +280,9 @@ pub async fn fetch_org_info(db_pool: &PgPool, organization_id: uuid::Uuid) -> Pg
                 o.ss_keys_limit,
                 o.ss_notes_limit,
 
+                o.meet_room_limit,
+                o.meet_participant_limit,
+
                 o.created_at
 
             FROM organization o

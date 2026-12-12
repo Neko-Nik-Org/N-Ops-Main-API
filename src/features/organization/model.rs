@@ -32,5 +32,8 @@ pub struct OrganizationInfo {
     pub ss_keys_limit: i32,
     pub ss_notes_limit: i32,
 
+    pub meet_room_limit: i32,
+    pub meet_participant_limit: i32,
+
     pub created_at: ChronoUtc,
 }

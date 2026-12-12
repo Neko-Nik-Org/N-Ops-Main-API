@@ -28,6 +28,8 @@ pub async fn get_organization(db_pool: &PgPool, organization_id: Uuid) -> PgResu
                 ss_project_limit,
                 ss_keys_limit,
                 ss_notes_limit,
+                meet_room_limit,
+                meet_participant_limit,
                 created_at
             FROM organization
             WHERE organization_id = $1
@@ -62,6 +64,8 @@ pub async fn list_organizations(db_pool: &PgPool, query: ListOrgsDto) -> PgResul
                 ss_project_limit,
                 ss_keys_limit,
                 ss_notes_limit,
+                meet_room_limit,
+                meet_participant_limit,
                 created_at
             FROM organization
             WHERE (
@@ -109,9 +113,11 @@ pub async fn create_organization(db_pool: &PgPool, encryption_key: &str, org_dat
                 workflow_limit,
                 ss_project_limit,
                 ss_keys_limit,
-                ss_notes_limit
+                ss_notes_limit,
+                meet_room_limit,
+                meet_participant_limit
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
             "#,
             &[
                 &new_org_id,
@@ -130,6 +136,8 @@ pub async fn create_organization(db_pool: &PgPool, encryption_key: &str, org_dat
                 &org_data.ss_project_limit,
                 &org_data.ss_keys_limit,
                 &org_data.ss_notes_limit,
+                &org_data.meet_room_limit,
+                &org_data.meet_participant_limit,
             ],
         )
         .await?;
@@ -224,7 +232,9 @@ pub async fn quota_update(db_pool: &PgPool, organization_id: Uuid, new_quota: &U
                 workflow_limit = $6,
                 ss_project_limit = $7,
                 ss_keys_limit = $8,
-                ss_notes_limit = $9
+                ss_notes_limit = $9,
+                meet_room_limit = $10,
+                meet_participant_limit = $11
             WHERE
                 organization_id = $1
 
@@ -262,6 +272,8 @@ pub async fn quota_update(db_pool: &PgPool, organization_id: Uuid, new_quota: &U
                 &new_quota.ss_project_limit,
                 &new_quota.ss_keys_limit,
                 &new_quota.ss_notes_limit,
+                &new_quota.meet_room_limit,
+                &new_quota.meet_participant_limit,
             ],
         )
         .await?;

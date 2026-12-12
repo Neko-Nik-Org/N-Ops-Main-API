@@ -30,6 +30,9 @@ pub struct CreateOrgDto {
     pub ss_project_limit: i32,
     pub ss_keys_limit: i32,
     pub ss_notes_limit: i32,
+
+    pub meet_room_limit: i32,
+    pub meet_participant_limit: i32,
 }
 
 
@@ -45,4 +48,7 @@ pub struct UpdateOrgQuotaDto {
     pub ss_project_limit: i32,
     pub ss_keys_limit: i32,
     pub ss_notes_limit: i32,
+
+    pub meet_room_limit: i32,
+    pub meet_participant_limit: i32,
 }
